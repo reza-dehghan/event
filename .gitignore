@@ -54,3 +54,7 @@ pids
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Local Apidog installers
+Apidog-linux-deb-latest.zip
+apidog_2.8.58_amd64.deb
