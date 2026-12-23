@@ -5,6 +5,7 @@ import {
   HttpStatus,
   Inject,
   Post,
+  // Get,
 } from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
@@ -14,6 +15,8 @@ import { TokenModel } from 'src/infra/credentials/models/token.model';
 import { AuthModel } from './model/auth.model';
 import { SignInModel } from './model/sign-in.model';
 import { SignUpModel } from './model/sign-up.model';
+import { ForgetPasswprdModel } from './model/forget-password.model';
+import { ResetPasswordModel } from './model/reset-password.model';
 
 @Controller('auth')
 @ApiTags('auth')
@@ -52,4 +55,20 @@ export class AuthController {
     );
     return new AuthModel(signedInUser, token);
   }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  async forgetPassword(@Body() data: ForgetPasswprdModel) {
+    return await this.authService.forgetPassword(data);
+  }
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  async resetPassword(@Body() data: ResetPasswordModel) {
+    return this.authService.resetPassword(data);
+  }
+
+  // @Get('test-email')
+  // async testSendEmail() {
+  //   return await this.authService.testsendemail();
+  // }
 }

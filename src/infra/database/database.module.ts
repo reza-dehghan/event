@@ -1,6 +1,8 @@
 import { DynamicModule } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { BlockEntity, PostEntity, UserEntity } from 'src/core/entities';
+import { UserEntity } from 'src/core/entities/user.entity';
+import { ResetPasswordEntity } from 'src/core/entities/reset-password.entity';
 
 /**
  * This module is built for registering and managing database
@@ -15,22 +17,24 @@ export class DatabaseModule {
    *
    * @version 0.0.1-beta
    */
-  public static forRoot(schema: string = 'public'): DynamicModule {
+  public static forRoot(schema?: string): DynamicModule {
     return {
       module: DatabaseModule,
       global: true,
       imports: [
-        TypeOrmModule.forRoot({
-          type: 'postgres',
-          host: 'localhost',
-          port: 5432,
-          username: 'postgres',
-          password: '123456',
-          schema,
-          database: 'sample_blog_db',
-          autoLoadEntities: true,
-          synchronize: true,
-          entities: [UserEntity, PostEntity, BlockEntity],
+        TypeOrmModule.forRootAsync({
+          inject: [ConfigService],
+          useFactory: (configService: ConfigService) => ({
+            type: 'postgres',
+            host: configService.get<string>('DB_HOST'),
+            port: Number(configService.get<string>('DB_PORT')),
+            username: configService.get<string>('DB_USERNAME'),
+            password: configService.get<string>('DB_PASSWORD'),
+            schema: schema ?? configService.get<string>('DB_SCHEMA', 'public'),
+            autoLoadEntities: true,
+            synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
+            entities: [UserEntity, ResetPasswordEntity],
+          }),
         }),
       ],
     };

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Exclude, Expose } from 'class-transformer';
-import { UserEntity } from 'src/core/entities';
+import { UserEntity } from 'src/core/entities/user.entity';
 
 @ApiSchema()
 export class AuthModel implements UserEntity {

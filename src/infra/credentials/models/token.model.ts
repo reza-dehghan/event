@@ -1,5 +1,5 @@
 import { IsEmail, IsNotEmpty, IsString, IsUUID } from 'class-validator';
-import type { UserEntity } from 'src/core/entities';
+import type { UserEntity } from 'src/core/entities/user.entity';
 
 export class TokenModel {
   @IsString()
