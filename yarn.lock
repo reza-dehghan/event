@@ -1017,6 +1017,11 @@
     path-to-regexp "8.4.2"
     tslib "2.8.1"
 
+"@nestjs/i18n@^1.0.1":
+  version "1.0.1"
+  resolved "https://registry.yarnpkg.com/@nestjs/i18n/-/i18n-1.0.1.tgz#0ac8444995d117465a4a847f0add2258dde54c6e"
+  integrity sha512-L6SKx34KIMqHoqbju8T2WvkZ8k4J7i6UDSfYhPugiDCLv0byO2dTh5xq2ZAhTeWHqWBCVh5Aj2DrumIq1R7P+g==
+
 "@nestjs/mapped-types@2.1.1":
   version "2.1.1"
   resolved "https://registry.yarnpkg.com/@nestjs/mapped-types/-/mapped-types-2.1.1.tgz#9530ac3250ab433ba6ef831e9dd5d483f5fc8144"

@@ -1,0 +1,4 @@
+{
+  "isEmail": "Please enter a valid email address.",
+  "isNotEmpty": "This field should not be empty."
+}

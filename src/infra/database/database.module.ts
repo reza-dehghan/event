@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserEntity } from 'src/core/entities/user.entity';
 import { ResetPasswordEntity } from 'src/core/entities/reset-password.entity';
+import { EmailOtpEntity } from 'src/core/entities/email-otp.entity';
 
 /**
  * This module is built for registering and managing database
@@ -33,10 +34,11 @@ export class DatabaseModule {
             schema: schema ?? configService.get<string>('DB_SCHEMA', 'public'),
             autoLoadEntities: true,
             synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
-            entities: [UserEntity, ResetPasswordEntity],
+            entities: [UserEntity, ResetPasswordEntity, EmailOtpEntity],
           }),
         }),
       ],
+      exports: [TypeOrmModule],
     };
   }
 }

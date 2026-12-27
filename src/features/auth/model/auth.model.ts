@@ -69,4 +69,16 @@ export class AuthModel implements UserEntity {
   })
   @Expose()
   readonly token!: string;
+
+  @ApiProperty({
+    type: 'boolean',
+    readOnly: true,
+  })
+  @Expose()
+  readonly isTwoFactorEnabled!: boolean;
+  twoFactorEnabled!: boolean;
+  twoFactorPasswordHash!: string | null;
+  twoFactorHint!: string | null;
+  recoveryEmail!: string | null;
+  recoveryEmailVerified!: boolean;
 }

@@ -3,4 +3,5 @@ export const enum EntityNames {
   POSTS = 'posts',
   BLOCKS = 'blocks',
   RESET_PASSWORD = 'reset_password',
+  EMAIL_OTP = 'email_otp',
 }

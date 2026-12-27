@@ -26,4 +26,21 @@ export class UserEntity extends BaseEntity {
     type: 'int',
   })
   age!: number;
+
+  // ------------tow_factor_uthentication----------------
+
+  @Column({ default: false })
+  twoFactorEnabled!: boolean;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  twoFactorPasswordHash!: string | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  twoFactorHint!: string | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  recoveryEmail!: string | null;
+
+  @Column({ default: false })
+  recoveryEmailVerified!: boolean;
 }

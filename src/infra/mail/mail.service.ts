@@ -45,4 +45,16 @@ export class MailService {
     `,
     );
   }
+
+  async sendOtpEmail(email: string, otp: string) {
+    return this.sendMail(
+      email,
+      'Your OTP Verification Code',
+      `
+      <h2>Your verification code is:</h2>
+      <h1>${otp}</h1>
+      <p>This code expires in 5 minutes.</p>
+    `,
+    );
+  }
 }
