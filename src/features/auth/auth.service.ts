@@ -27,7 +27,8 @@ import { EmailOtpPurpose } from 'src/core/entities/email-otp.entity';
 import { VerifyTwoFactorPasswordModel } from 'src/features/auth/model/verify-two-factor-password.model';
 import { ChangeTwoFactorPasswordModel } from 'src/features/auth/model/change-two-factor-password.model';
 import { ChangeRecoveryEmailModel } from 'src/features/auth/model/change-recovery-email.model';
-
+import { I18nService } from 'nestjs-i18n';
+import type { I18nTranslations } from 'src/infra/i18n/i18n.generated';
 @Injectable()
 export class AuthService {
   @InjectRepository(UserEntity)
@@ -41,6 +42,7 @@ export class AuthService {
   constructor(
     private readonly mailService: MailService,
     private readonly configService: ConfigService,
+    private readonly i18nService: I18nService<I18nTranslations>,
   ) {}
 
   /**
@@ -68,13 +70,15 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(this.i18nService.t('common.notFound'));
     }
 
     const isPasswordValid = await argon2.verify(user.password, data.password);
 
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Password is wrong, retry...');
+      throw new UnauthorizedException(
+        this.i18nService.t('auth.invalidPassword'),
+      );
     }
 
     return user;
@@ -95,7 +99,7 @@ export class AuthService {
 
     if (!user) {
       return {
-        message: 'If the account exists, a password reset email will be sent.',
+        message: this.i18nService.t('auth.passwordResetEmailSent'),
       };
     }
 
@@ -125,7 +129,7 @@ export class AuthService {
     await this.mailService.sendPasswordResetEmail(user.email, resetLink);
 
     return {
-      message: 'If the account exists, a password reset email will be sent.',
+      message: this.i18nService.t('auth.passwordResetEmailSent'),
     };
   }
 
@@ -158,7 +162,9 @@ export class AuthService {
       });
 
       if (!resetToken || resetToken.expiresAt <= new Date()) {
-        throw new BadRequestException('Invalid or expired token');
+        throw new BadRequestException(
+          this.i18nService.t('auth.invalidOrExpiredToken'),
+        );
       }
 
       const user = await userRepository.findOne({
@@ -168,7 +174,9 @@ export class AuthService {
       });
 
       if (!user) {
-        throw new BadRequestException('Invalid or expired token');
+        throw new BadRequestException(
+          this.i18nService.t('auth.invalidOrExpiredToken'),
+        );
       }
 
       const result = await userRepository.update(
@@ -177,7 +185,9 @@ export class AuthService {
       );
 
       if (result.affected !== 1) {
-        throw new InternalServerErrorException('Failed to update password');
+        throw new InternalServerErrorException(
+          this.i18nService.t('common.internalServerError'),
+        );
       }
 
       await resetTokenRepository.delete({
@@ -186,7 +196,7 @@ export class AuthService {
     });
 
     return {
-      message: 'Password reset successfully.',
+      message: this.i18nService.t('auth.passwordResetSuccessfully'),
     };
   }
   // ---------------------------------------2FA-------------------------------------------
@@ -212,7 +222,7 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(this.i18nService.t('auth.userNotFound'));
     }
 
     // Check OTP request limit (5 requests per hour).
@@ -228,7 +238,7 @@ export class AuthService {
 
     if (requestCount >= 5) {
       throw new HttpException(
-        'You can request OTP at most 5 times per hour.',
+        this.i18nService.t('auth.otpRequestLimitExceeded'),
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
@@ -272,6 +282,7 @@ export class AuthService {
       throw error;
     }
   }
+
   async enableTwoFactor(data: EnableTowFactorModel, userId: string) {
     // 1. Find user
     const user = await this.userRepo.findOne({
@@ -279,19 +290,21 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(this.i18nService.t('auth.userNotFound'));
     }
 
     // 2. Check 2FA status
     if (user.twoFactorEnabled) {
       throw new BadRequestException(
-        'Two-factor authentication is already enabled.',
+        this.i18nService.t('auth.twoFactorAlreadyEnabled'),
       );
     }
 
     // 3. Compare passwords
     if (data.password !== data.confirmPasssword) {
-      throw new BadRequestException('Passwords do not match.');
+      throw new BadRequestException(
+        this.i18nService.t('auth.passwordsDoNotMatch'),
+      );
     }
 
     // 4. Hash password with Argon2id
@@ -311,7 +324,7 @@ export class AuthService {
     );
 
     return {
-      message: 'Verification code sent to your recovery email.',
+      message: this.i18nService.t('auth.otpSentToRecoveryEmail'),
     };
   }
 
@@ -332,13 +345,13 @@ export class AuthService {
         });
 
         if (!user) {
-          throw new NotFoundException('User not found.');
+          throw new NotFoundException(this.i18nService.t('auth.userNotFound'));
         }
 
         // 2. Check 2FA status based on purpose
         if (purpose === EmailOtpPurpose.ENABLE_2FA && user.twoFactorEnabled) {
           throw new BadRequestException(
-            'Two-factor authentication is already enabled.',
+            this.i18nService.t('auth.twoFactorAlreadyEnabled'),
           );
         }
 
@@ -347,7 +360,7 @@ export class AuthService {
           !user.twoFactorEnabled
         ) {
           throw new BadRequestException(
-            'Two-factor authentication is not enabled.',
+            this.i18nService.t('auth.twoFactorNotEnabled'),
           );
         }
 
@@ -365,17 +378,19 @@ export class AuthService {
         });
 
         if (!otpRecord) {
-          throw new BadRequestException('OTP not found.');
+          throw new BadRequestException(this.i18nService.t('auth.otpNotFound'));
         }
 
         // 4. Check expiration
         if (otpRecord.expiresAt.getTime() <= Date.now()) {
-          throw new BadRequestException('OTP has expired.');
+          throw new BadRequestException(this.i18nService.t('auth.otpExpired'));
         }
 
         // 5. Check maximum attempts
         if (otpRecord.attempts >= 5) {
-          throw new BadRequestException('Maximum OTP attempts exceeded.');
+          throw new BadRequestException(
+            this.i18nService.t('auth.otpMaxAttemptsExceeded'),
+          );
         }
 
         // 6. Generate HMAC hash
@@ -408,7 +423,7 @@ export class AuthService {
         if (purpose === EmailOtpPurpose.ENABLE_2FA) {
           if (!otpRecord.pendingPasswordHash || !otpRecord.pendingHint) {
             throw new BadRequestException(
-              'Two-factor setup data is incomplete.',
+              this.i18nService.t('auth.twoFactorSetupIncomplete'),
             );
           }
 
@@ -444,14 +459,14 @@ export class AuthService {
       })
       .then((result) => {
         if (result.status === 'invalid') {
-          throw new BadRequestException('Invalid OTP.');
+          throw new BadRequestException(this.i18nService.t('auth.invalidOtp'));
         }
 
         return {
           message:
             purpose === EmailOtpPurpose.ENABLE_2FA
-              ? 'Two-factor authentication enabled successfully.'
-              : 'Recovery email changed successfully.',
+              ? this.i18nService.t('auth.twoFactorEnabledSuccessfully')
+              : this.i18nService.t('auth.recoveryEmailChangedSuccessfully'),
         };
       });
   }
@@ -472,19 +487,21 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found.');
+      throw new NotFoundException(this.i18nService.t('auth.userNotFound'));
     }
 
     // 2. Check whether 2FA is enabled
     if (!user.twoFactorEnabled) {
       throw new BadRequestException(
-        'Two-factor authentication is not enabled.',
+        this.i18nService.t('auth.twoFactorNotEnabled'),
       );
     }
 
     // 3. Check whether the 2FA password hash exists
     if (!user.twoFactorPasswordHash) {
-      throw new BadRequestException('Two-factor password is not configured.');
+      throw new BadRequestException(
+        this.i18nService.t('auth.twoFactorPasswordNotConfigured'),
+      );
     }
 
     // 4. Verify the submitted password
@@ -494,12 +511,14 @@ export class AuthService {
     );
 
     if (!isValid) {
-      throw new UnauthorizedException('Invalid two-factor password.');
+      throw new UnauthorizedException(
+        this.i18nService.t('auth.invalidTwoFactorPassword'),
+      );
     }
 
     // 5. Return success
     return {
-      message: 'Two-factor authentication verified successfully.',
+      message: this.i18nService.t('auth.twoFactorPasswordVerifiedSuccessfully'),
     };
   }
 
@@ -519,19 +538,21 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found.');
+      throw new NotFoundException(this.i18nService.t('auth.userNotFound'));
     }
 
     // 2. Check whether 2FA is enabled
     if (!user.twoFactorEnabled) {
       throw new BadRequestException(
-        'Two-factor authentication is not enabled.',
+        this.i18nService.t('auth.twoFactorNotEnabled'),
       );
     }
 
     // 3. Check whether the current 2FA password hash exists
     if (!user.twoFactorPasswordHash) {
-      throw new BadRequestException('Two-factor password is not configured.');
+      throw new BadRequestException(
+        this.i18nService.t('auth.twoFactorPasswordNotConfigured'),
+      );
     }
 
     // 4. Verify current password
@@ -541,12 +562,16 @@ export class AuthService {
     );
 
     if (!isCurrentPasswordValid) {
-      throw new UnauthorizedException('Invalid current two-factor password.');
+      throw new UnauthorizedException(
+        this.i18nService.t('auth.invalidCurrentTwoFactorPassword'),
+      );
     }
 
     // 5. Check whether new password and confirmation match
     if (data.newPassword !== data.confirmNewPassword) {
-      throw new BadRequestException('New passwords do not match.');
+      throw new BadRequestException(
+        this.i18nService.t('auth.newPasswordsDoNotMatch'),
+      );
     }
 
     // 6. Check whether the new password is different from the current password
@@ -557,7 +582,7 @@ export class AuthService {
 
     if (isSamePassword) {
       throw new BadRequestException(
-        'New password must be different from the current password.',
+        this.i18nService.t('auth.newPasswordMustBeDifferent'),
       );
     }
 
@@ -576,7 +601,7 @@ export class AuthService {
 
     // 9. Return success
     return {
-      message: 'Two-factor password changed successfully.',
+      message: this.i18nService.t('auth.twoFactorPasswordChangedSuccessfully'),
     };
   }
 
@@ -596,26 +621,30 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found.');
+      throw new NotFoundException(this.i18nService.t('auth.userNotFound'));
     }
 
     // 2. Check whether 2FA is enabled
     if (!user.twoFactorEnabled) {
       throw new BadRequestException(
-        'Two-factor authentication is not enabled.',
+        this.i18nService.t('auth.twoFactorNotEnabled'),
       );
     }
 
     // 3. Check whether the 2FA password hash exists
     if (!user.twoFactorPasswordHash) {
-      throw new BadRequestException('Two-factor password is not configured.');
+      throw new BadRequestException(
+        this.i18nService.t('auth.twoFactorPasswordNotConfigured'),
+      );
     }
 
     // 4. Verify current 2FA password
     const isValid = await argon2.verify(user.twoFactorPasswordHash, password);
 
     if (!isValid) {
-      throw new UnauthorizedException('Invalid two-factor password.');
+      throw new UnauthorizedException(
+        this.i18nService.t('auth.invalidTwoFactorPassword'),
+      );
     }
 
     // 5. Disable 2FA and clear related information
@@ -632,7 +661,7 @@ export class AuthService {
 
     // 6. Return success
     return {
-      message: 'Two-factor authentication disabled successfully.',
+      message: this.i18nService.t('auth.twoFactorDisabledSuccessfully'),
     };
   }
 
@@ -652,19 +681,19 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new NotFoundException('User not found.');
+      throw new NotFoundException(this.i18nService.t('auth.userNotFound'));
     }
 
     // 2. Check whether 2FA is enabled
     if (!user.twoFactorEnabled) {
-      throw new BadRequestException(
-        'Two-factor authentication is not enabled.',
-      );
+      throw new BadRequestException(this.i18nService.t('auth.userNotFound'));
     }
 
     // 3. Check whether the 2FA password hash exists
     if (!user.twoFactorPasswordHash) {
-      throw new BadRequestException('Two-factor password is not configured.');
+      throw new BadRequestException(
+        this.i18nService.t('auth.twoFactorPasswordNotConfigured'),
+      );
     }
 
     // 4. Verify current 2FA password
@@ -674,13 +703,15 @@ export class AuthService {
     );
 
     if (!isValid) {
-      throw new UnauthorizedException('Invalid two-factor password.');
+      throw new UnauthorizedException(
+        this.i18nService.t('auth.invalidTwoFactorPassword'),
+      );
     }
 
     // 5. Check whether the new email is different
     if (user.recoveryEmail === data.newRecoveryEmail) {
       throw new BadRequestException(
-        'New recovery email must be different from the current email.',
+        this.i18nService.t('auth.recoveryEmailMustBeDifferent'),
       );
     }
 
@@ -692,7 +723,7 @@ export class AuthService {
     );
 
     return {
-      message: 'Verification code sent to your new recovery email.',
+      message: this.i18nService.t('auth.otpSentToNewRecoveryEmail'),
     };
   }
 }

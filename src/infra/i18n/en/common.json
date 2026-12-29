@@ -1,4 +1,10 @@
 {
-  "notFound": "Resource not found.",
-  "internalServerError": "Internal server error."
+  "badRequest": "Bad request.",
+  "unauthorized": "Authentication is required.",
+  "forbidden": "You do not have permission to access this resource.",
+  "notFound": "The requested resource was not found.",
+  "conflict": "The request conflicts with the current resource state.",
+  "unprocessableEntity": "The request could not be processed.",
+  "tooManyRequests": "Too many requests. Please try again later.",
+  "internalServerError": "An unexpected server error occurred."
 }

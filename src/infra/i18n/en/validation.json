@@ -1,4 +1,7 @@
 {
   "isEmail": "Please enter a valid email address.",
-  "isNotEmpty": "This field should not be empty."
+  "isNotEmpty": "This field should not be empty.",
+  "isString": "This field must be a string.",
+  "minLength": "This field must be at least {constraint1} characters long.",
+  "maxLength": "This field must not exceed {constraint1} characters."
 }

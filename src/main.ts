@@ -6,11 +6,10 @@ import {
   ConsoleLogger,
   INestApplication,
   Logger,
-  ValidationPipe,
 } from '@nestjs/common';
 import { DatabaseErrorHandlerInterceptor } from './core/exception-handler/database.interceptor';
 import { Request, Response } from 'express';
-
+import { I18nValidationPipe } from 'nestjs-i18n';
 function configureSwagger(
   app: INestApplication<any>,
   packageName?: string,
@@ -55,9 +54,10 @@ async function bootstrap() {
   });
   app.enableCors();
   app.useGlobalPipes(
-    new ValidationPipe({
+    new I18nValidationPipe({
       transform: true,
       whitelist: true,
+      forbidNonWhitelisted: true,
     }),
   );
 
