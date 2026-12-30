@@ -11,6 +11,13 @@ import {
   Post,
   Req,
   UseGuards,
+  BadRequestException,
+  Get,
+  InternalServerErrorException,
+  UnauthorizedException,
+  ForbiddenException,
+  NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -178,5 +185,31 @@ export class AuthController {
     @Body() data: ChangeRecoveryEmailModel,
   ) {
     return this.authService.changeRecoveryEmail(req.user.id, data);
+  }
+
+  @Get('test-error/:type')
+  public testError(@Param('type') type: string): void {
+    switch (type) {
+      case '400':
+        throw new BadRequestException('Invalid request');
+
+      case '401':
+        throw new UnauthorizedException('Invalid credentials');
+
+      case '403':
+        throw new ForbiddenException('Access denied');
+
+      case '404':
+        throw new NotFoundException('Resource not found');
+
+      case '409':
+        throw new ConflictException('Resource already exists');
+
+      case '500':
+        throw new InternalServerErrorException('Something went wrong');
+
+      default:
+        throw new Error('Unexpected error');
+    }
   }
 }
